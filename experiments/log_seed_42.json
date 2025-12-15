@@ -1,0 +1,10 @@
+{
+    "seed": 42,
+    "original_features": 561,
+    "mi_features": 281,
+    "rf_features": 141,
+    "cv_folds": 5,
+    "accuracy_mean": 0.9637,
+    "accuracy_std": 0.0027,
+    "model_path": "results/model_seed_42.pkl"
+}

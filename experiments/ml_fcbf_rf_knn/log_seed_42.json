@@ -1,0 +1,18 @@
+{
+    "seed": 42,
+    "original_features": 561,
+    "mi_features": 281,
+    "rf_features": 141,
+    "cv_folds": 5,
+    "n_neighbors": 5,
+    "accuracy_mean": 0.9808,
+    "accuracy_std": 0.0019,
+    "cv_scores": [
+        0.9836845683208701,
+        0.9809653297076818,
+        0.9809523809523809,
+        0.9775510204081632,
+        0.9809523809523809
+    ],
+    "model_path": "experiments/ml_fcbf_rf_knn/knn_model_seed_42.pkl"
+}

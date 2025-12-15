@@ -1,0 +1,8 @@
+{
+    "seed": 42,
+    "cv_mean_acc": 0.9863976100297359,
+    "cv_std_acc": 0.002238727260267291,
+    "test_acc": 0.9650492025788938,
+    "k": 7,
+    "note": "KNN on LDA features"
+}

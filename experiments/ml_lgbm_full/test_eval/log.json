@@ -1,0 +1,5 @@
+{
+    "seed": 42,
+    "test_accuracy": 0.9362063115032236,
+    "note": "LightGBM (full 561 features) on HAR test set"
+}

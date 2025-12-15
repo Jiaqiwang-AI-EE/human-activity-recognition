@@ -1,0 +1,7 @@
+{
+    "seed": 42,
+    "cv_mean_acc": 0.9865337569426138,
+    "cv_std_acc": 0.0027024040695391915,
+    "test_acc": 0.9630132337970818,
+    "note": "RandomForest on LDA features"
+}

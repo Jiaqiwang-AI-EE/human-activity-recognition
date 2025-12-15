@@ -1,0 +1,12 @@
+{
+    "seed": 42,
+    "model": "RandomForest (posture-only, 141 features from FCBF+RF)",
+    "n_estimators": 400,
+    "accuracy_test": 0.9301282051282052,
+    "classes": [
+        "SITTING",
+        "STANDING",
+        "LAYING"
+    ],
+    "note": "Posture-only task (SITTING/STANDING/LAYING) using the same 141 features as the main FCBF+RF pipeline."
+}

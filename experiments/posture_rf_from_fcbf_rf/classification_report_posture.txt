@@ -1,0 +1,9 @@
+Accuracy: 0.9301\n\n              precision    recall  f1-score   support
+
+     SITTING     0.9152    0.8574    0.8854       491
+    STANDING     0.8757    0.9267    0.9005       532
+      LAYING     1.0000    1.0000    1.0000       537
+
+    accuracy                         0.9301      1560
+   macro avg     0.9303    0.9280    0.9286      1560
+weighted avg     0.9309    0.9301    0.9300      1560

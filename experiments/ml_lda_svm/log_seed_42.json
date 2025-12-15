@@ -1,0 +1,20 @@
+{
+    "seed": 42,
+    "lda_original_dim": 561,
+    "lda_dim": 5,
+    "n_classes": 6,
+    "cv_folds": 5,
+    "accuracy_mean": 0.9863,
+    "accuracy_std": 0.003,
+    "cv_scores": [
+        0.9877634262406526,
+        0.991162474507138,
+        0.9829931972789115,
+        0.9857142857142858,
+        0.9836734693877551
+    ],
+    "svm_model_path": "experiments/ml_lda_svm/svm_lda_seed_42.pkl",
+    "lda_model_path": "experiments/ml_lda_svm/lda_model_seed_42.pkl",
+    "plot_path": "experiments/ml_lda_svm/learning_curve_seed_42.png",
+    "explainer_svm_path": "experiments/ml_lda_svm/svm_lda_explainer_seed_42.pkl"
+}

@@ -1,0 +1,17 @@
+{
+    "seed": 42,
+    "original_features": 561,
+    "mi_features": 281,
+    "rf_features": 141,
+    "cv_folds": 5,
+    "accuracy_mean": 0.9637,
+    "accuracy_std": 0.0027,
+    "cv_scores": [
+        0.9653297076818491,
+        0.9666893269884432,
+        0.9653061224489796,
+        0.9591836734693877,
+        0.9619047619047619
+    ],
+    "model_path": "experiments/ml_fcbf_rf_svm/svm_model_seed_42.pkl"
+}

@@ -1,0 +1,18 @@
+{
+    "seed": 42,
+    "n_features": 561,
+    "n_classes": 6,
+    "cv_folds": 5,
+    "cv_accuracy_mean": 0.9929,
+    "cv_accuracy_std": 0.0013,
+    "cv_scores": [
+        0.9925220938137321,
+        0.9952413324269205,
+        0.991156462585034,
+        0.992517006802721,
+        0.9931972789115646
+    ],
+    "lgbm_model_path": "experiments/ml_lgbm_full/lgbm_full_seed_42.pkl",
+    "history_path": "experiments/ml_lgbm_full/history_seed_42.json",
+    "note": "LightGBM with full 561 handcrafted features on HAR train set"
+}

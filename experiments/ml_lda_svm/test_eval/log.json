@@ -1,0 +1,5 @@
+{
+    "seed": 42,
+    "test_accuracy": 0.9619952494061758,
+    "note": "LDA + SVM on HAR test set"
+}
