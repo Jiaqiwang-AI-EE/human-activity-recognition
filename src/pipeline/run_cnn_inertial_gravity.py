@@ -2,9 +2,9 @@
 """
 1D-CNN on UCI HAR Inertial Signals + Gravity (12 channels)
 - 9 inertial channels: body_acc(3) + body_gyro(3) + total_acc(3)
-- 3 gravity channels: gravity_acc_x/y/z  (你之前已生成)
+- 3 gravity channels: gravity_acc_x/y/z (precomputed)
 
-运行方式（在项目根目录）：
+Run from the repository root:
     conda activate kmeans_env
     python -m src.pipeline.run_cnn_inertial_gravity
 """
@@ -21,7 +21,6 @@ from sklearn.metrics import accuracy_score, confusion_matrix, classification_rep
 import matplotlib.pyplot as plt
 
 
-# ========== 0. 全局设置 ==========
 def set_global_seed(seed: int = 42):
     random.seed(seed)
     np.random.seed(seed)
@@ -35,16 +34,15 @@ def set_global_seed(seed: int = 42):
 DEVICE = torch.device("cpu")
 
 
-# ========== 1. Dataset：12 通道（惯性 + 重力） ==========
 class HARInertialWithGravityDataset(Dataset):
     """
-    从 UCI HAR Dataset 中读取 12 通道序列：
+    Load 12-channel UCI HAR sequences:
     - body_acc_x/y/z
     - body_gyro_x/y/z
     - total_acc_x/y/z
-    - gravity_acc_x/y/z  (之前通过 total-body 得到)
+    - gravity_acc_x/y/z (computed from total and body acceleration)
 
-    输出:
+    Output:
         X: (N, 12, 128)
         y: 0~5
     """
@@ -63,31 +61,28 @@ class HARInertialWithGravityDataset(Dataset):
 
         X_list = []
 
-        # 原 9 通道
         for name in base_names:
             path = signals_dir / f"{name}_{split}.txt"
             if not path.exists():
-                raise FileNotFoundError(f"未找到文件: {path}")
+                raise FileNotFoundError(f"File not found: {path}")
             arr = np.loadtxt(path)  # (N, 128)
             X_list.append(arr)
 
-        # 3 个 gravity 通道
         for axis in ["x", "y", "z"]:
             path = signals_dir / f"gravity_acc_{axis}_{split}.txt"
             if not path.exists():
-                raise FileNotFoundError(f"未找到重力文件: {path}")
+                raise FileNotFoundError(f"Gravity file not found: {path}")
             arr = np.loadtxt(path)  # (N, 128)
             X_list.append(arr)
 
         X = np.stack(X_list, axis=1).astype(np.float32)  # (N, 12, 128)
 
-        # 标签：1~6 -> 0~5
         y_path = self.base_dir / split / f"y_{split}.txt"
         if not y_path.exists():
-            raise FileNotFoundError(f"未找到标签文件: {y_path}")
+            raise FileNotFoundError(f"Label file not found: {y_path}")
         y = np.loadtxt(y_path).astype(np.int64) - 1
 
-        assert X.shape[0] == y.shape[0], "样本数与标签数不一致"
+        assert X.shape[0] == y.shape[0], "Sample and label counts do not match"
 
         self.X = X
         self.y = y
@@ -104,12 +99,11 @@ class HARInertialWithGravityDataset(Dataset):
         return torch.from_numpy(x), torch.tensor(y, dtype=torch.long)
 
 
-# ========== 2. CNN 模型（与之前结构一致，只是 in_channels=12） ==========
 class HAR1DCNN(nn.Module):
     """
-    简单 1D-CNN:
-    输入: (B, C, 128)，这里 C=12
-    输出: 6 类 (UCI HAR)
+    1D CNN:
+    Input: (B, C, 128), where C=12
+    Output: 6 classes (UCI HAR)
     """
 
     def __init__(self, in_channels: int = 12, num_classes: int = 6):
@@ -151,7 +145,6 @@ class HAR1DCNN(nn.Module):
         return x
 
 
-# ========== 3. 训练 & 评估函数 ==========
 def train_one_epoch(model, loader, criterion, optimizer):
     model.train()
     total_loss = 0.0
@@ -236,21 +229,18 @@ def plot_confusion_matrix(cm, class_names, save_path):
     print(f"[PLOT] Confusion matrix saved to {save_path}")
 
 
-# ========== 4. 主函数 ==========
 def main():
     set_global_seed(42)
     print(f"[ENV] Using device: {DEVICE}")
 
     base_dir = "data/raw/UCI HAR Dataset"
 
-    # 数据集 & DataLoader
     train_ds = HARInertialWithGravityDataset(base_dir=base_dir, split="train")
     test_ds = HARInertialWithGravityDataset(base_dir=base_dir, split="test")
 
     train_loader = DataLoader(train_ds, batch_size=64, shuffle=True)
     test_loader = DataLoader(test_ds, batch_size=64, shuffle=False)
 
-    # 模型、损失、优化器
     model = HAR1DCNN(in_channels=12, num_classes=6).to(DEVICE)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(
@@ -265,7 +255,6 @@ def main():
     best_model_path = exp_dir / "cnn_best.pt"
     best_test_acc = 0.0
 
-    # 训练循环
     for epoch in range(1, num_epochs + 1):
         t0 = time.time()
         train_loss, train_acc = train_one_epoch(
@@ -292,13 +281,11 @@ def main():
     print(
         f"[INFO] Best Test Acc = {best_test_acc:.4f}, saved to {best_model_path}")
 
-    # 最终在 test 上评估一次（用 best 模型）
     model.load_state_dict(torch.load(best_model_path, map_location=DEVICE))
     test_loss, test_acc, y_true, y_pred = evaluate(
         model, test_loader, criterion)
     print(f"[FINAL] CNN + Gravity Final Test Accuracy = {test_acc:.4f}")
 
-    # 评估结果 & 混淆矩阵
     class_names = [
         "WALKING",
         "WALKING_UPSTAIRS",
@@ -315,7 +302,6 @@ def main():
     print("[REPORT]")
     print(classification_report(y_true, y_pred, target_names=class_names))
 
-    # 保存结果
     eval_dir = exp_dir / "test_eval"
     eval_dir.mkdir(parents=True, exist_ok=True)
 

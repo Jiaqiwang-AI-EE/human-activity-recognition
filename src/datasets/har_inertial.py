@@ -8,7 +8,6 @@ import torch
 from torch.utils.data import Dataset
 
 
-# UCI HAR Inertial Signals 9 个通道
 INERTIAL_BASE_NAMES = [
     "body_acc_x",
     "body_acc_y",
@@ -24,9 +23,9 @@ INERTIAL_BASE_NAMES = [
 
 class HARInertialDataset(Dataset):
     """
-    从 UCI HAR Dataset 的 Inertial Signals 读取原始 9 通道序列：
-    输出形状: (num_samples, 9, 128)
-    标签范围: 0~5（对应 6 个活动）
+    Load raw 9-channel sequences from UCI HAR Inertial Signals:
+    Output shape: (num_samples, 9, 128)
+    Labels: 0-5 (six activities).
     """
 
     def __init__(
@@ -43,19 +42,16 @@ class HARInertialDataset(Dataset):
         for base_name in INERTIAL_BASE_NAMES:
             filename = f"{base_name}_{split}.txt"
             path = signals_dir / filename
-            # 每一行是一个样本的 128 个时间点
             arr = np.loadtxt(path)
             # arr: (num_samples, 128)
             X_list.append(arr)
 
-        # 堆叠成 (num_samples, 9, 128)
         X = np.stack(X_list, axis=1).astype(np.float32)
 
-        # 标签文件：y_train.txt / y_test.txt，标签从 1~6，需要减 1 变成 0~5
         y_path = self.base_dir / split / f"y_{split}.txt"
         y = np.loadtxt(y_path).astype(np.int64) - 1
 
-        assert X.shape[0] == y.shape[0], "样本数与标签数不一致"
+        assert X.shape[0] == y.shape[0], "Sample and label counts do not match"
 
         self.X = X
         self.y = y

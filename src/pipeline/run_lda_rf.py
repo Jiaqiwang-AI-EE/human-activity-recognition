@@ -1,9 +1,9 @@
 # src/pipeline/run_lda_rf.py
 """
-在已训练好的 LDA 特征空间上训练 RandomForest 并评估：
-    - 5-fold CV（基于 LDA 特征）
-    - Test 集性能
-需要先运行过: python -m src.pipeline.run_lda_svm 生成 LDA 模型
+Train and evaluate random forest in a previously fitted LDA feature space:
+    - 5-fold CV on LDA features
+    - Test set performance
+Prerequisite: python -m src.pipeline.run_lda_svm to generate the LDA model.
 """
 
 from pathlib import Path
@@ -27,7 +27,7 @@ from src.utils.seed import set_global_seed
 
 def evaluate_cv_rf(X, y, seed=42):
     """
-    在 LDA 特征空间上对 RF 做 5-fold CV，返回 mean acc 和 std。
+    Evaluate RF with 5-fold CV on LDA features and return mean accuracy and standard deviation.
     """
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=seed)
     acc_list = []
@@ -57,32 +57,29 @@ def main():
     SEED = 42
     set_global_seed(SEED)
 
-    # ====== 路径设置 ======
     lda_exp_dir = Path("experiments/ml_lda_svm")
     lda_model_path = lda_exp_dir / f"lda_model_seed_{SEED}.pkl"
     if not lda_model_path.exists():
         raise FileNotFoundError(
-            f"{lda_model_path} 不存在，请先运行: python -m src.pipeline.run_lda_svm"
+            f"{lda_model_path} not found. Run: python -m src.pipeline.run_lda_svm"
         )
 
     exp_dir = Path("experiments/ml_lda_rf")
     exp_dir.mkdir(parents=True, exist_ok=True)
 
-    # ====== 1. 读原始 561 特征 ======
-    print(f"[DATA] 读取训练数据: {X_TRAIN_PATH}")
+    print(f"[DATA] Loading training data: {X_TRAIN_PATH}")
     X_train = pd.read_csv(X_TRAIN_PATH, sep=r"\s+",
                           header=None, engine="python").values
     y_train = pd.read_csv(Y_TRAIN_PATH, header=None).values.ravel()
 
-    print(f"[DATA] 读取测试数据: {X_TEST_PATH}")
+    print(f"[DATA] Loading test data: {X_TEST_PATH}")
     X_test = pd.read_csv(X_TEST_PATH, sep=r"\s+",
                          header=None, engine="python").values
     y_test = pd.read_csv(Y_TEST_PATH, header=None).values.ravel()
 
     print(f"[SHAPE] X_train: {X_train.shape}, X_test: {X_test.shape}")
 
-    # ====== 2. 加载 LDA 模型并做变换 ======
-    print(f"[LOAD] 加载 LDA 模型: {lda_model_path}")
+    print(f"[LOAD] Loading LDA model: {lda_model_path}")
     lda_model = joblib.load(lda_model_path)
 
     X_train_lda = lda_model.transform(X_train)
@@ -91,14 +88,12 @@ def main():
     print(
         f"[LDA] X_train_lda: {X_train_lda.shape}, X_test_lda: {X_test_lda.shape}")
 
-    # ====== 3. 5-fold CV 评估 RF ======
-    print("\n[CV] LDA + RF 5-fold 交叉验证中...")
+    print("\n[CV] LDA + RF: running 5-fold CV...")
     cv_mean_acc, cv_std_acc = evaluate_cv_rf(X_train_lda, y_train, seed=SEED)
     print(
         f"[CV RESULT] LDA + RF mean_acc={cv_mean_acc:.4f}, std={cv_std_acc:.4f}")
 
-    # ====== 4. 用全部 LDA 训练集训练最终 RF ======
-    print("\n[TRAIN] 使用全部 LDA 特征训练最终 RF 模型...")
+    print("\n[TRAIN] Fitting final RF on all LDA features...")
     clf = RandomForestClassifier(
         n_estimators=300,
         max_depth=None,
@@ -109,8 +104,7 @@ def main():
     )
     clf.fit(X_train_lda, y_train)
 
-    # ====== 5. 在 Test 上评估 ======
-    print("\n[TEST] 在测试集上评估 LDA + RF...")
+    print("\n[TEST] Evaluating LDA + RF on the test set...")
     y_pred = clf.predict(X_test_lda)
 
     acc_test = accuracy_score(y_test, y_pred)
@@ -134,7 +128,6 @@ def main():
     print("[REPORT]")
     print(report_text)
 
-    # ====== 6. 保存结果 ======
     np.save(exp_dir / "y_pred.npy", y_pred)
     np.save(exp_dir / "confusion_matrix.npy", cm_test)
     joblib.dump(clf, exp_dir / f"rf_lda_seed_{SEED}.pkl")
@@ -153,8 +146,8 @@ def main():
         f.write(f"Accuracy: {acc_test:.4f}\n\n")
         f.write(report_text)
 
-    print(f"\n[SAVE] LDA + RF 结果已保存到 {exp_dir}")
-    print("[DONE] LDA + RF 实验完成。")
+    print(f"\n[SAVE] LDA + RF results saved to {exp_dir}")
+    print("[DONE] LDA + RF experiment complete.")
 
 
 if __name__ == "__main__":

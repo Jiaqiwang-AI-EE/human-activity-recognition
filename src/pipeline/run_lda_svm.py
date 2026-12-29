@@ -1,15 +1,15 @@
 # src/pipeline/run_lda_svm.py
 """
-LDA 特征降维 + SVM 分类 (One-vs-Rest, 线性核) on HAR 561 features.
+LDA dimensionality reduction and One-vs-Rest linear SVM on 561 HAR features.
 
-运行方式 (项目根目录):
+Run from the repository root:
     conda activate kmeans_env
     python -m src.pipeline.run_lda_svm
 """
 
 from pathlib import Path
 import json
-import matplotlib.pyplot as plt  # ✅ 新增：用于绘图
+import matplotlib.pyplot as plt
 
 import joblib
 import numpy as np
@@ -33,16 +33,14 @@ from src.feature_selection.lda_fs import lda_fit_transform
 
 def plot_learning_curve(estimator, title, X, y, cv=5, n_jobs=-1, save_path=None):
     """
-    画出 SVM 的学习曲线 (Accuracy vs Training Size)
-    这替代了神经网络中的 Epoch Loss Curve
+    Plot the SVM learning curve (accuracy vs training size).
+    Used instead of an epoch-based loss curve.
     """
     plt.figure(figsize=(10, 6))
     plt.title(title)
     plt.xlabel("Training examples")
     plt.ylabel("Accuracy")
 
-    # 计算不同训练集大小下的分数
-    # train_sizes: 相对比例，从 10% 到 100%
     train_sizes, train_scores, test_scores = learning_curve(
         estimator, X, y, cv=cv, n_jobs=n_jobs,
         train_sizes=np.linspace(0.1, 1.0, 10),
@@ -52,7 +50,6 @@ def plot_learning_curve(estimator, title, X, y, cv=5, n_jobs=-1, save_path=None)
         error_score="raise"
     )
 
-    # 计算平均值和标准差
     train_scores_mean = np.mean(train_scores, axis=1)
     train_scores_std = np.std(train_scores, axis=1)
     test_scores_mean = np.mean(test_scores, axis=1)
@@ -60,13 +57,11 @@ def plot_learning_curve(estimator, title, X, y, cv=5, n_jobs=-1, save_path=None)
 
     plt.grid()
 
-    # 绘制区域（标准差范围）
     plt.fill_between(train_sizes, train_scores_mean - train_scores_std,
                      train_scores_mean + train_scores_std, alpha=0.1, color="r")
     plt.fill_between(train_sizes, test_scores_mean - test_scores_std,
                      test_scores_mean + test_scores_std, alpha=0.1, color="g")
 
-    # 绘制曲线
     plt.plot(train_sizes, train_scores_mean, 'o-',
              color="r", label="Training score")
     plt.plot(train_sizes, test_scores_mean, 'o-',
@@ -76,9 +71,8 @@ def plot_learning_curve(estimator, title, X, y, cv=5, n_jobs=-1, save_path=None)
 
     if save_path:
         plt.savefig(save_path)
-        print(f"[PLOT] 学习曲线已保存: {save_path}")
+        print(f"[PLOT] Learning curve saved to: {save_path}")
 
-    # 如果在 Jupyter 中可以取消注释下面这行
     # plt.show()
     plt.close()
 
@@ -87,7 +81,7 @@ def main():
     SEED = 42
     set_global_seed(SEED)
 
-    print(f"[DATA] 读取训练数据: {X_TRAIN_PATH}")
+    print(f"[DATA] Loading training data: {X_TRAIN_PATH}")
     X_train = pd.read_csv(
         X_TRAIN_PATH,
         sep=r"\s+",
@@ -96,7 +90,7 @@ def main():
     )
     y_train = pd.read_csv(Y_TRAIN_PATH, header=None).values.ravel()
 
-    print(f"[DATA] X_train 形状: {X_train.shape}, y_train 形状: {y_train.shape}")
+    print(f"[DATA] X_train shape: {X_train.shape}, y_train shape: {y_train.shape}")
 
     # Internal cross-validation with fold-specific LDA fitting
     subjects = np.loadtxt(
@@ -162,19 +156,16 @@ def main():
     )
     clf.fit(X_train_lda, y_train)
 
-    # ====== Step 3: 保存主模型 + LDA + 日志 ======
     exp_dir = Path("experiments/ml_lda_svm")
     exp_dir.mkdir(parents=True, exist_ok=True)
 
     svm_model_path = exp_dir / f"svm_lda_seed_{SEED}.pkl"
     lda_model_path = exp_dir / f"lda_model_seed_{SEED}.pkl"
-    # ✅ 新增：图片保存路径
     plot_path = exp_dir / f"learning_curve_seed_{SEED}.png"
 
     joblib.dump(clf, svm_model_path)
     joblib.dump(lda_model, lda_model_path)
 
-    # ====== ✅ Step 3.5: 绘制并保存学习曲线 ======
     print("[PLOT] Computing learning curve...")
 
     plot_learning_curve(
@@ -206,11 +197,10 @@ def main():
         "cv_scores": [float(s) for s in scores],
         "svm_model_path": str(svm_model_path),
         "lda_model_path": str(lda_model_path),
-        "plot_path": str(plot_path)  # 记录图片路径
+        "plot_path": str(plot_path)
     }
 
-    # ====== Step 4: 训练解释性模型 ======
-    print("[EXPLAIN] 训练额外的线性 One-vs-Rest SVM 用于特征解释...")
+    print("[EXPLAIN] Training a separate linear One-vs-Rest SVM for feature interpretation...")
     base_expl_svm = LinearSVC(
         random_state=SEED,
         dual=False,
@@ -224,12 +214,11 @@ def main():
 
     log["explainer_svm_path"] = str(expl_svm_path)
 
-    # ====== Step 5: 写入日志 ======
     with open(exp_dir / "log_seed_42.json", "w") as f:
         json.dump(log, f, indent=4, ensure_ascii=False)
 
-    print(f"[LOG] 日志已保存到 {exp_dir / 'log_seed_42.json'}")
-    print("[DONE] LDA + SVM 训练、绘图与保存完成。")
+    print(f"[LOG] Log saved to {exp_dir / 'log_seed_42.json'}")
+    print("[DONE] LDA + SVM training, plotting and saving complete.")
 
 
 if __name__ == "__main__":

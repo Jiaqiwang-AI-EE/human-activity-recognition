@@ -15,9 +15,9 @@ def crossval_and_fit_rf(
     max_depth=None,
 ) -> Tuple[RandomForestClassifier, np.ndarray, float, float]:
     """
-    Random Forest 分类器
-    - 手写 Stratified K-fold CV（比 cross_val_score 更稳定）
-    - 返回: 模型、本次所有 CV 得分、均值、标准差
+    Random forest classifier.
+    - Manual stratified K-fold cross-validation
+    - Returns: Model, fold scores, mean and standard deviation
     """
 
     print(f"[RF] n_estimators={n_estimators}, max_depth={max_depth}")
@@ -56,7 +56,6 @@ def crossval_and_fit_rf(
 
     print(f"[RF] CV Accuracy = {acc_mean:.4f} ± {acc_std:.4f}")
 
-    # ===== Final 模型 =====
     final_rf = RandomForestClassifier(
         n_estimators=n_estimators,
         max_depth=max_depth,

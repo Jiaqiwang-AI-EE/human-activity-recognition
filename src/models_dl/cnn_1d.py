@@ -7,8 +7,8 @@ import torch.nn.functional as F
 
 class HAR1DCNN(nn.Module):
     """
-    简单的一维 CNN，用于 9 通道、长度 128 的 HAR 序列分类（6 类）
-    输入形状: (batch_size, 9, 128)
+    1D CNN for six-class HAR on 9-channel sequences of length 128.
+    Input shape: (batch_size, 9, 128)
     """
 
     def __init__(self, num_classes: int = 6):
@@ -35,7 +35,6 @@ class HAR1DCNN(nn.Module):
             nn.MaxPool1d(kernel_size=2),  # 32 -> 16
         )
 
-        # 全局平均池化到长度 1
         self.global_pool = nn.AdaptiveAvgPool1d(1)
 
         self.fc = nn.Sequential(

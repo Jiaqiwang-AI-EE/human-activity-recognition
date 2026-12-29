@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 def plot_feature_counts(stages, counts, save_path):
     """
-    画出特征数量在各阶段（Original / MI_Filter / RF）的变化柱状图。
+    Plot feature counts at each stage (Original / MI_Filter / RF).
     """
     plt.figure(figsize=(6, 4))
     plt.bar(stages, counts)

@@ -45,34 +45,30 @@ def plot_confusion_matrix(cm, class_names, save_path, title="Confusion Matrix"):
 
 
 def main():
-    print("[TEST] ===== RF Test 开始 =====")
+    print("[TEST] ===== RF test =====")
 
     SEED = 42
     set_global_seed(SEED)
 
     exp_dir = Path("experiments/ml_fcbf_rf_rf")
     if not exp_dir.exists():
-        raise FileNotFoundError("请先运行 RF 训练脚本！")
+        raise FileNotFoundError("Run the RF training script first.")
 
-    # === 加载模型 ===
     rf = joblib.load(exp_dir / "rf_model_seed_42.pkl")
     selected_mi_cols = joblib.load(exp_dir / "selected_mi_cols.npy")
     rf_selector = joblib.load(exp_dir / "rf_selector.pkl")
 
-    # === 加载 Test ===
     X_test = pd.read_csv(X_TEST_PATH, sep=r"\s+", header=None)
     y_test = pd.read_csv(Y_TEST_PATH, header=None).values.ravel()
 
     X_test_mi = X_test.iloc[:, selected_mi_cols]
     X_test_final = rf_selector.transform(X_test_mi)
 
-    # === 预测 ===
     y_pred = rf.predict(X_test_final)
 
     acc = accuracy_score(y_test, y_pred)
     print(f"[RESULT] RF Test Accuracy = {acc:.4f}")
 
-    # === 混淆矩阵 ===
     cm = confusion_matrix(y_test, y_pred)
 
     class_names = ["WALK", "UP", "DOWN", "SIT", "STAND", "LAY"]
@@ -94,7 +90,7 @@ def main():
         title="RF Confusion Matrix"
     )
 
-    print("[TEST] ===== RF Test 完成 =====")
+    print("[TEST] ===== RF test complete =====")
 
 
 if __name__ == "__main__":

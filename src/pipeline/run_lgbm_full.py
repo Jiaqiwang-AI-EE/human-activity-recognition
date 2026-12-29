@@ -1,8 +1,8 @@
 # src/pipeline/run_lgbm_full.py
 """
-LightGBM (full 561 features) 分类 on HAR 561 features.
+LightGBM classification using all 561 HAR features.
 
-运行方式 (项目根目录):
+Run from the repository root:
     conda activate kmeans_env
     python -m src.pipeline.run_lgbm_full
 """
@@ -23,8 +23,8 @@ from src.config import X_TRAIN_PATH, Y_TRAIN_PATH
 
 def crossval_lgbm_full(X, y, seed=42, n_splits=5):
     """
-    在 561 维全特征空间上做 LightGBM 5-fold CV，
-    返回每折 accuracy、均值和标准差。
+    Evaluate LightGBM with 5-fold CV on all 561 features.
+    Return fold accuracies, mean and standard deviation.
     """
     clf = LGBMClassifier(
         objective="multiclass",
@@ -53,7 +53,7 @@ def main():
     SEED = 42
     set_global_seed(SEED)
 
-    print(f"[DATA] 读取训练数据: {X_TRAIN_PATH}")
+    print(f"[DATA] Loading training data: {X_TRAIN_PATH}")
     X_train = pd.read_csv(
         X_TRAIN_PATH,
         sep=r"\s+",
@@ -62,10 +62,9 @@ def main():
     )
     y_train = pd.read_csv(Y_TRAIN_PATH, header=None).values.ravel()
 
-    print(f"[DATA] X_train 形状: {X_train.shape}, y_train 形状: {y_train.shape}")
+    print(f"[DATA] X_train shape: {X_train.shape}, y_train shape: {y_train.shape}")
 
-    # ====== Step 1: 5-fold CV 评估 LightGBM (全 561 维特征) ======
-    print("[CV] 使用 5-fold Stratified CV 评估 LightGBM (full 561 features) ...")
+    print("[CV] Running stratified 5-fold CV for LightGBM (561 features)...")
     cv_scores, acc_mean, acc_std = crossval_lgbm_full(
         X_train,
         y_train,
@@ -76,7 +75,6 @@ def main():
         f"[LightGBM FULL] 5-fold CV Accuracy = {acc_mean:.4f} ± {acc_std:.4f}")
     print(f"[LightGBM FULL] CV Scores: {cv_scores}")
 
-    # ====== Step 2: 划分 Train / Val，用于记录训练曲线 ======
     X_tr, X_val, y_tr, y_val = train_test_split(
         X_train,
         y_train,
@@ -100,7 +98,7 @@ def main():
         n_jobs=-1,
     )
 
-    print("[TRAIN] 训练 LightGBM (full features) 并记录训练过程 ...")
+    print("[TRAIN] Training LightGBM and recording training history...")
 
     clf.fit(
         X_tr,
@@ -109,13 +107,12 @@ def main():
         eval_metric=["multi_logloss", "multi_error"],
     )
 
-    # evals_result_ 示例：
     # {'validation_0': {'multi_logloss': [...], 'multi_error': [...]},
     #  'validation_1': {'multi_logloss': [...], 'multi_error': [...]}}
     evals_result = clf.evals_result_
     keys = list(evals_result.keys())
     if len(keys) < 2:
-        raise RuntimeError(f"evals_result_ 中数据集数量不足 2 个，实际 keys = {keys}")
+        raise RuntimeError(f"Fewer than two datasets in evals_result_, keys: {keys}")
     train_key, val_key = keys[0], keys[1]
     print(
         f"[DEBUG] evals_result_ keys: train_key={train_key}, val_key={val_key}")
@@ -139,7 +136,6 @@ def main():
         "best_iteration": int(getattr(clf, "best_iteration_", len(train_logloss))),
     }
 
-    # ====== Step 3: 保存模型 + 日志 + 训练 history ======
     exp_dir = Path("experiments/ml_lgbm_full")
     exp_dir.mkdir(parents=True, exist_ok=True)
 
@@ -167,8 +163,8 @@ def main():
     with open(exp_dir / "log_seed_42.json", "w") as f:
         json.dump(log, f, indent=4, ensure_ascii=False)
 
-    print(f"[SAVE] 模型与训练日志已保存到 {exp_dir}")
-    print("[DONE] LightGBM (full 561 features) 训练完成。")
+    print(f"[SAVE] Model and training log saved to {exp_dir}")
+    print("[DONE] LightGBM (561 features) training complete.")
 
 
 if __name__ == "__main__":

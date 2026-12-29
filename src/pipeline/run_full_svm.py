@@ -47,11 +47,11 @@ def main():
     exp_dir = Path("experiments/baseline_561_svm")
     exp_dir.mkdir(parents=True, exist_ok=True)
 
-    print(f"[DATA] 读取训练数据：{X_TRAIN_PATH}")
+    print(f"[DATA] Loading training data: {X_TRAIN_PATH}")
     X_train = pd.read_csv(X_TRAIN_PATH, sep=r"\s+", header=None).values
     y_train = pd.read_csv(Y_TRAIN_PATH, header=None).values.ravel()
 
-    print(f"[DATA] 读取测试数据：{X_TEST_PATH}")
+    print(f"[DATA] Loading test data: {X_TEST_PATH}")
     X_test = pd.read_csv(X_TEST_PATH, sep=r"\s+", header=None).values
     y_test = pd.read_csv(Y_TEST_PATH, header=None).values.ravel()
 
@@ -89,7 +89,6 @@ def main():
     print("[REPORT]")
     print(report_test)
 
-    # ====== Step 5: 保存结果 ======
     np.save(exp_dir / "y_pred.npy", y_pred)
     np.save(exp_dir / "confusion_matrix.npy", cm_test)
     joblib.dump(clf, exp_dir / "svm_full_561.pkl")
