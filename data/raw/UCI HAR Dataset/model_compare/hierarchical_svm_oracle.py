@@ -10,10 +10,10 @@ from sklearn.svm import SVC
 from sklearn.metrics import classification_report, confusion_matrix
 
 
-X_train = pd.read_csv("train/X_train.txt", delim_whitespace=True, header=None)
+X_train = pd.read_csv("train/X_train.txt", sep=r"\s+", header=None)
 y_train = pd.read_csv("train/y_train.txt", header=None).values.ravel()
 
-X_test = pd.read_csv("test/X_test.txt", delim_whitespace=True, header=None)
+X_test = pd.read_csv("test/X_test.txt", sep=r"\s+", header=None)
 y_test = pd.read_csv("test/y_test.txt", header=None).values.ravel()
 
 selected_fcbf_cols = joblib.load("results/selected_fcbf_cols.pkl")
