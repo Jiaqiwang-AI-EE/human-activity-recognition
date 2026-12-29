@@ -15,14 +15,20 @@ import joblib
 import numpy as np
 import pandas as pd
 
-from sklearn.svm import LinearSVC
+from sklearn.svm import LinearSVC, SVC
 from sklearn.multiclass import OneVsRestClassifier
-from sklearn.model_selection import learning_curve  # ✅ 新增：用于计算学习曲线
+from sklearn.model_selection import (
+    learning_curve,
+    cross_val_score,
+    StratifiedKFold,
+    StratifiedGroupKFold,
+)
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.pipeline import Pipeline
 
 from src.utils.seed import set_global_seed
 from src.config import X_TRAIN_PATH, Y_TRAIN_PATH
 from src.feature_selection.lda_fs import lda_fit_transform
-from src.models_ml.svm_model import crossval_and_fit_svm_linear_ovr
 
 
 def plot_learning_curve(estimator, title, X, y, cv=5, n_jobs=-1, save_path=None):
@@ -40,7 +46,10 @@ def plot_learning_curve(estimator, title, X, y, cv=5, n_jobs=-1, save_path=None)
     train_sizes, train_scores, test_scores = learning_curve(
         estimator, X, y, cv=cv, n_jobs=n_jobs,
         train_sizes=np.linspace(0.1, 1.0, 10),
-        scoring='accuracy'
+        scoring="accuracy",
+        shuffle=True,
+        random_state=42,
+        error_score="raise"
     )
 
     # 计算平均值和标准差
@@ -89,27 +98,69 @@ def main():
 
     print(f"[DATA] X_train 形状: {X_train.shape}, y_train 形状: {y_train.shape}")
 
-    # ====== Step 1: LDA 监督降维 ======
+    # Internal cross-validation with fold-specific LDA fitting
+    subjects = np.loadtxt(
+        Path(X_TRAIN_PATH).with_name("subject_train.txt"),
+        dtype=int
+    )
+    assert subjects.shape == y_train.shape
+
+    estimator = Pipeline([
+        ("lda", LinearDiscriminantAnalysis(solver="svd")),
+        ("svm", OneVsRestClassifier(
+            SVC(kernel="linear", random_state=SEED)
+        ))
+    ])
+
+    sample_cv = StratifiedKFold(
+        n_splits=5, shuffle=True, random_state=SEED
+    )
+
+    scores = cross_val_score(
+        estimator, X_train, y_train,
+        cv=sample_cv, scoring="accuracy",
+        error_score="raise"
+    )
+
+    acc_mean = scores.mean()
+    acc_std = scores.std()
+
+    print(f"[CV] Stratified accuracy: {acc_mean:.4%} "
+          f"+/- {acc_std:.4%}")
+
+    # Subject-independent internal cross-validation
+    group_cv = StratifiedGroupKFold(
+        n_splits=5, shuffle=True, random_state=SEED
+    )
+
+    group_splits = list(
+        group_cv.split(X_train, y_train, groups=subjects)
+    )
+
+    for train_idx, val_idx in group_splits:
+        assert not np.intersect1d(
+            subjects[train_idx], subjects[val_idx]
+        ).size
+
+    group_scores = cross_val_score(
+        estimator, X_train, y_train,
+        cv=group_splits, scoring="accuracy",
+        error_score="raise"
+    )
+
+    print(f"[CV] Subject-independent accuracy: "
+          f"{group_scores.mean():.4%} "
+          f"+/- {group_scores.std():.4%}")
+
+    # Fit final models on the complete training set
     X_train_lda, lda_model, stats = lda_fit_transform(
-        X_train,
-        y_train,
-        n_components=None,
+        X_train, y_train, n_components=None
     )
 
-    print(f"[LDA] X_train_lda 形状: {X_train_lda.shape}")
-
-    # ====== Step 2: SVM (线性核, One-vs-Rest) 5-fold CV + 拟合 ======
-    # 这一部分是“主模型”
-    clf, scores, acc_mean, acc_std = crossval_and_fit_svm_linear_ovr(
-        X_train_lda,
-        y_train,
-        seed=SEED,
-        n_splits=5,
+    clf = OneVsRestClassifier(
+        SVC(kernel="linear", random_state=SEED)
     )
-
-    print(
-        f"[SVM+LDA] 5-fold CV Accuracy = {acc_mean:.4f} ± {acc_std:.4f}"
-    )
+    clf.fit(X_train_lda, y_train)
 
     # ====== Step 3: 保存主模型 + LDA + 日志 ======
     exp_dir = Path("experiments/ml_lda_svm")
@@ -124,19 +175,15 @@ def main():
     joblib.dump(lda_model, lda_model_path)
 
     # ====== ✅ Step 3.5: 绘制并保存学习曲线 ======
-    print("[PLOT] 正在计算并绘制 SVM 学习曲线 (这可能需要一点时间)...")
-
-    # 为了绘图，我们需要一个干净的未拟合的模型实例
-    # 注意：这里我们使用 LinearSVC 作为基分类器，包裹在 OneVsRest 中
-    base_svm_for_plot = LinearSVC(random_state=SEED, dual=False, max_iter=5000)
-    estimator_for_plot = OneVsRestClassifier(base_svm_for_plot)
+    print("[PLOT] Computing learning curve...")
 
     plot_learning_curve(
-        estimator_for_plot,
-        title=f"SVM Learning Curve (LDA, Linear Kernel)",
-        X=X_train_lda,
+        estimator,
+        title="LDA + Linear SVM Learning Curve (Stratified CV)",
+        X=X_train,
         y=y_train,
-        cv=5,
+        cv=sample_cv,
+        n_jobs=1,
         save_path=plot_path
     )
 
@@ -146,6 +193,14 @@ def main():
         "lda_dim": stats["lda_dim"],
         "n_classes": stats["n_classes"],
         "cv_folds": 5,
+        "cv_protocol": "StratifiedKFold with fold-specific LDA",
+        "subject_grouped_cv": {
+            "protocol": "StratifiedGroupKFold",
+            "accuracy_mean": float(group_scores.mean()),
+            "accuracy_std": float(group_scores.std()),
+            "cv_scores": group_scores.tolist()
+        },
+        "learning_curve_protocol": "Sample-level stratified CV with fold-specific LDA",
         "accuracy_mean": float(round(acc_mean, 4)),
         "accuracy_std": float(round(acc_std, 4)),
         "cv_scores": [float(s) for s in scores],

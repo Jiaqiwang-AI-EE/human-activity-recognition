@@ -46,6 +46,8 @@ The LDA + Linear SVM pipeline achieved 96.20% accuracy on the official subject-i
 
 Results are recorded test-set accuracies. Input representations and internal validation procedures differ across experiments.
 
+LDA + Linear SVM was retrained in a clean repository clone, reproducing all 2,947 test predictions. With fold-specific LDA fitting, five-fold cross-validation achieved 98.16% (stratified) and 93.87% (subject-grouped). The revised evaluation corrects the original pre-CV LDA fitting procedure, while the official test accuracy remains 96.20%.
+
 ## Setup and Usage
 
 Python 3.11 is recommended.

@@ -4,14 +4,28 @@
     "lda_dim": 5,
     "n_classes": 6,
     "cv_folds": 5,
-    "accuracy_mean": 0.9863,
-    "accuracy_std": 0.003,
+    "cv_protocol": "StratifiedKFold with fold-specific LDA",
+    "subject_grouped_cv": {
+        "protocol": "StratifiedGroupKFold",
+        "accuracy_mean": 0.9386709673460182,
+        "accuracy_std": 0.028913499685569194,
+        "cv_scores": [
+            0.9425373134328359,
+            0.9432197728790915,
+            0.9814814814814815,
+            0.8907026259758695,
+            0.9354136429608128
+        ]
+    },
+    "learning_curve_protocol": "Sample-level stratified CV with fold-specific LDA",
+    "accuracy_mean": 0.9816,
+    "accuracy_std": 0.0041,
     "cv_scores": [
-        0.9877634262406526,
-        0.991162474507138,
-        0.9829931972789115,
-        0.9857142857142858,
-        0.9836734693877551
+        0.982324949014276,
+        0.9870836165873556,
+        0.9748299319727891,
+        0.9836734693877551,
+        0.9802721088435374
     ],
     "svm_model_path": "experiments/ml_lda_svm/svm_lda_seed_42.pkl",
     "lda_model_path": "experiments/ml_lda_svm/lda_model_seed_42.pkl",
